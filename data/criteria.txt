@@ -1,0 +1,24 @@
+# TEMPLATE - replace everything below with your own job search criteria.
+#
+# This file is sent as-is (comment lines included) to Claude alongside each
+# company's careers page text, so plain English works fine - no special
+# syntax required. Be as specific as you'd be briefing a recruiter.
+
+I am a Software Engineering Manager looking for my next role. Flag a job
+posting as a MATCH only if it meets ALL of these:
+
+1. Title is Engineering Manager, Senior Engineering Manager, Director of
+   Engineering, or a Staff/Principal Engineer role with people-management
+   scope.
+
+2. Total compensation is likely $150K+ (use posted salary if available;
+   otherwise use your judgment based on title/level/company).
+
+3. The role is remote-friendly (fully remote or hybrid with a reasonable
+   commute).
+
+4. The company is stable and not obviously in the middle of layoffs or
+   financial distress.
+
+Do NOT flag: individual contributor roles with no management scope, roles
+under $150K, or roles that require full-time relocation to an onsite office.

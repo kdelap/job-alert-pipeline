@@ -1,0 +1,82 @@
+# Weekly job search agent.
+#
+# Every Monday morning, this scrapes each company's careers page (src/scrape_and_filter.py),
+# filters postings against data/criteria.txt using Claude, and emails a digest of any new
+# matches (src/send_digest.py). It then commits data/seen_jobs.json back to the repo so the
+# next run knows what it already alerted on.
+name: Weekly Job Search
+
+on:
+  schedule:
+    # GitHub Actions cron is always UTC and does NOT observe daylight saving time,
+    # so a single cron expression can't stay pinned to "8am Central" year-round.
+    #
+    # 13:00 UTC = 8:00am CDT (Central Daylight Time, UTC-5), which is in effect
+    # for most of the year (mid-March to early November).
+    # During Central Standard Time (UTC-6, early November to mid-March), this
+    # same cron line will fire at 7:00am CST instead of 8:00am.
+    #
+    # If you need exact 8am precision year-round, you'd need two schedule entries
+    # (one for each offset) each guarded by a date check inside the job, but a
+    # ~1 hour drift twice a year is usually fine for a job search digest.
+    - cron: "0 13 * * 1" # Monday, 13:00 UTC
+  # Allows manually running this workflow from the Actions tab for testing.
+  workflow_dispatch: {}
+
+jobs:
+  search-and-notify:
+    runs-on: ubuntu-latest
+    permissions:
+      # Needed so the final step can push the seen_jobs.json update back to the repo.
+      # (Some orgs/repos default the GITHUB_TOKEN to read-only, which would make
+      # `git push` fail otherwise.)
+      contents: write
+    steps:
+      - name: Check out repo
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Install Playwright's Chromium browser
+        # --with-deps also installs the OS-level libraries Chromium needs to run
+        # headless on GitHub's Ubuntu runners.
+        run: playwright install chromium --with-deps
+
+      - name: Scrape careers pages and filter matches
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python src/scrape_and_filter.py
+
+      - name: Send digest email
+        env:
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: python src/send_digest.py
+
+      - name: Persist seen jobs so next week's run doesn't re-alert
+        run: |
+          # Configure a bot identity for this commit only (doesn't touch global git config).
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+
+          # `git add` errors out on a path that doesn't exist and isn't already
+          # tracked, so only stage the file if it's actually there.
+          if [ -f data/seen_jobs.json ]; then
+            git add data/seen_jobs.json
+          fi
+
+          # If scrape_and_filter.py found no new jobs, seen_jobs.json won't have changed -
+          # `git diff --cached --quiet` exits non-zero only when there ARE staged changes,
+          # so skip the commit/push entirely instead of failing the workflow.
+          if git diff --cached --quiet; then
+            echo "No changes to data/seen_jobs.json - nothing to commit."
+          else
+            git commit -m "Update seen_jobs.json [skip ci]"
+            git push
+          fi

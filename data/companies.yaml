@@ -1,0 +1,28 @@
+# List of companies to scrape for job postings.
+#
+# Each entry needs:
+#   name: display name used in the console output, seen_jobs.json keys, and digest email
+#   url:  the company's careers/job-search page (any ATS works - Greenhouse,
+#         Workday, iCIMS, a custom board, etc.) - scrape_and_filter.py just
+#         loads it in a headless browser and extracts visible text
+#
+# These are placeholder examples only - replace them with your own target
+# companies and their real careers page URLs.
+#
+# Notes on picking URLs:
+#   - Use a URL that shows job listings directly, without needing you to
+#     click a search/filter button first (some ATS pages render an empty
+#     shell until a location or department is selected).
+#   - If a company's page only renders inside an iframe/widget, the outer
+#     page's text often won't include the job listings - test with
+#     `python src/scrape_and_filter.py --debug` and adjust the URL as needed.
+
+companies:
+  - name: "Example Corp"
+    url: "https://example-corp.wd1.myworkdayjobs.com/Careers"
+  - name: "Sample Manufacturing Co"
+    url: "https://job-boards.greenhouse.io/samplemanufacturingco"
+  - name: "Placeholder Industries"
+    url: "https://careers.placeholderindustries.example/search/jobs"
+  - name: "Acme Robotics"
+    url: "https://acme-robotics.wd5.myworkdayjobs.com/Careers"
